@@ -35,7 +35,7 @@
   #stage{position:relative;flex:1 1 auto;min-height:0}
   #scene{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   #scene.drag{cursor:grabbing}
-  #hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);
+  #hint{position:absolute;left:50%;top:4px;transform:translateX(-50%);
     font-family:var(--mono);font-size:clamp(9px,2.3vw,11px);color:#5f7385;
     letter-spacing:.02em;white-space:nowrap;transition:opacity .9s ease;pointer-events:none}
   #hint.gone{opacity:0}
@@ -91,7 +91,7 @@
   </header>
 
   <div id="stage">
-    <canvas id="scene"></canvas>
+    <canvas id="scene" role="img" aria-label="회전하는 3D ASCII 크리스마스 트리 — 민영이 전용"></canvas>
     <div id="hint">드래그해서 돌려 보세요 · drag to spin</div>
   </div>
 
@@ -566,7 +566,9 @@
 
     if (now - fpsT > 260) {
       fpsT = now;
-      hRot.textContent = (((theta * 180 / Math.PI) % 360) + 360).toFixed(2).padStart(6, '0') + '°';
+      let deg = (theta * 180 / Math.PI) % 360;
+      if (deg < 0) deg += 360;
+      hRot.textContent = deg.toFixed(2).padStart(6, '0') + '°';
       hLights.textContent = String(litCount);
       hLetters.textContent = letters.toLocaleString('en-US');
     }

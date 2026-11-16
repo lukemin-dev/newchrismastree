@@ -5,10 +5,10 @@ agac.py — a 3D ASCII christmas tree that spins.
 
     민영이 전용 크리스마스 트리  ·  Merry Christmas, 민영!
 
-The whole thing is a point cloud (a cone, a star, a floor, some presents),
-rotated with a little trigonometry, projected through a pinhole camera and
-stamped back onto the screen as characters — one glyph per cell, nearest
-point wins. No engines, no shaders, just numpy + pillow.
+The whole thing is a point cloud (a cone, a star, a dotted floor and its
+reflection), rotated with a little trigonometry, projected through a pinhole
+camera and stamped back onto the screen as characters — one glyph per cell,
+nearest point wins. No engines, no shaders, just numpy + pillow.
 
 Usage
 -----
@@ -61,7 +61,6 @@ CHARS = "·.*+#@01"
 CH_WEIGHTS = np.array([0.30, 0.36, 0.21, 0.09, 0.03, 0.0, 0.005, 0.005])
 CROWN_WEIGHTS = np.array([0.04, 0.14, 0.36, 0.24, 0.18, 0.03, 0.005, 0.005])
 
-INK = (7, 10, 14)
 PALETTE_GREEN = np.array([16, 56, 36], float)
 PALETTE_MID = np.array([66, 184, 108], float)
 PALETTE_LIT = np.array([170, 255, 198], float)
@@ -582,12 +581,14 @@ def save_still(t, path):
 # ─────────────────────────────────────────────────────────────────────────────
 # terminal mode — same tree, no video file
 # ─────────────────────────────────────────────────────────────────────────────
-def terminal(seconds=600, width=74, height=44):
+def terminal(seconds=600, width=76, height=42):
+    """The same cloud, rasterised into terminal cells with 256-colour ink."""
     scene = Scene()
     tree, floor = scene.tree, scene.floor
-    rows_used = height - 3
-    def flat(P):
-        return P["x"], P["y"], P["z"], P["ch"]
+    rows = height - 2
+    tree_ch = tree["ch"].astype(int)
+    floor_ch = floor["ch"].astype(int)
+    total = f"{len(tree['x']) + len(floor['x']):,}"
     try:
         t0 = time.time()
         while True:
@@ -595,37 +596,50 @@ def terminal(seconds=600, width=74, height=44):
             if t > seconds:
                 break
             theta = 2 * math.pi * (t / SECONDS)
-            grid = [[None] * width for _ in range(rows_used)]
-            depth = [[9e9] * width for _ in range(rows_used)]
-            for P, shade_min in ((floor, 0.18), (tree, 0.0)):
+
+            buf = np.full(rows * width, -1, np.int16)
+            lum = np.zeros(rows * width, np.float32)
+            warm = np.zeros(rows * width, bool)
+
+            for P, chs, is_tree in ((floor, floor_ch, False), (tree, tree_ch, True)):
                 sx, sy, z, _, _ = scene._project(P, theta)
-                for i in range(len(sx)):
-                    c = int(sx[i] / W * width)
-                    r = int((sy[i] - 60) / (SCENE_BOTTOM - 60) * rows_used)
-                    if 0 <= c < width and 0 <= r < rows_used and z[i] < depth[r][c]:
-                        depth[r][c] = z[i]
-                        grid[r][c] = (CHARS[P["ch"][i]], z[i], P is tree)
-            out = ["\033[H"]
-            for r in range(rows_used):
-                line = []
+                c = (sx / W * width).astype(np.int32)
+                r = ((sy - 70.0) / (SCENE_BOTTOM - 70.0) * rows).astype(np.int32)
+                keep = (c >= 0) & (c < width) & (r >= 0) & (r < rows) & (sy > 0) & (sy < SCENE_BOTTOM)
+                if not keep.any():
+                    continue
+                order = np.argsort(-z[keep])
+                cell = (r[keep] * width + c[keep])[order]
+                buf[cell] = chs[keep][order]
+                v = np.clip(1.0 - (z[keep][order] - 2.6) / 2.2, 0.08, 1.0)
+                lum[cell] = v if is_tree else v * 0.28
+                warm[cell] = is_tree
+
+            lines = ["\033[H", f"\033[97m  for {NAME} · Merry Christmas\033[0m"
+                     f"\033[90m   rotation {math.degrees(theta) % 360:6.2f}°  ·  {total} letters\033[0m"]
+            for r in range(rows):
+                out, cur = [], None
                 for c in range(width):
-                    cell = grid[r][c]
-                    if cell is None:
-                        line.append(" ")
+                    i = r * width + c
+                    ch = buf[i]
+                    if ch < 0:
+                        if cur is not None:
+                            out.append("\033[0m")
+                            cur = None
+                        out.append(" ")
                         continue
-                    ch, z, is_tree = cell
-                    v = 1.0 - min(max((z - 2.5) / 2.5, 0.0), 1.0)
-                    if is_tree:
-                        line.append("\033[38;5;%dm%s" % (22 + int(v * 5), ch))
-                    else:
-                        line.append("\033[38;5;%dm%s" % (238 if v > 0.5 else 236, ch))
-                out.append("".join(line) + "\033[0m")
-            hdr = f"\033[97m  for {NAME} · Merry Christmas\033[0m   \033[90mrotation {math.degrees(theta) % 360:6.2f}°  ·  {len(tree['x']) + len(floor['x']):,} letters\033[0m"
-            sys.stdout.write(out[0] + hdr + "\n" + "\n".join(out[1:]) + "\033[0m\n")
+                    col = (22 + int(lum[i] * 6)) if warm[i] else 237
+                    if col != cur:
+                        out.append("\033[38;5;%dm" % col)
+                        cur = col
+                    out.append(CHARS[ch])
+                lines.append("".join(out) + "\033[0m")
+            sys.stdout.write("\n".join(lines) + "\033[0m\n")
             sys.stdout.flush()
-            time.sleep(1 / 20)
+            time.sleep(1 / 24)
     except KeyboardInterrupt:
-        print("\033[0m\n  the tree keeps spinning in agac.py — merry christmas, " + NAME + "!\n")
+        pass
+    print("\033[0m\n  merry christmas, " + NAME + " — the tree is in christmas_tree_gift.mp4\n")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
