@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a0f">
+<title>Merry Christmas, 민영! 🎄</title>
+<meta name="description" content="민영이 전용 크리스마스 트리 — 코드로 만든 3D ASCII 트리">
+<meta property="og:title" content="Merry Christmas, 민영! 🎄">
+<meta property="og:description" content="민영이 전용 크리스마스 트리 · 돌려 보세요">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#070a0f; --ink:#c8d3de; --dim:#6f8291; --line:#16212b; --panel:#0a1017;
+    --gold:#ffd280;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none;
+    -webkit-tap-highlight-color:transparent}
+  body{position:fixed;inset:0;overflow:hidden}
+  #app{position:absolute;inset:0;display:flex;flex-direction:column;
+    padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+
+  header{flex:0 0 auto;text-align:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 2px;z-index:3}
+  h1{margin:0;font-size:clamp(17px,4.4vw,26px);font-weight:650;letter-spacing:-.01em;
+     display:flex;align-items:center;justify-content:center;gap:.34em;flex-wrap:wrap;line-height:1.25}
+  h1 .name{color:var(--gold);text-shadow:0 0 22px rgba(255,210,128,.25)}
+  h1 .tree{font-size:.9em;filter:drop-shadow(0 0 10px rgba(120,240,170,.35))}
+  .sub{margin:6px 0 0;font-size:clamp(10px,2.5vw,13px);color:var(--dim);letter-spacing:.01em}
+  .sub b{color:#94a7b7;font-weight:500}
+
+  #stage{position:relative;flex:1 1 auto;min-height:0}
+  #scene{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  #scene.drag{cursor:grabbing}
+  #hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);
+    font-family:var(--mono);font-size:clamp(9px,2.3vw,11px);color:#5f7385;
+    letter-spacing:.02em;white-space:nowrap;transition:opacity .9s ease;pointer-events:none}
+  #hint.gone{opacity:0}
+
+  footer{flex:0 0 auto;padding:0 14px calc(env(safe-area-inset-bottom) + 10px);z-index:3}
+  .wrap{width:100%;max-width:760px;margin:0 auto}
+
+  .hud{display:flex;align-items:center;gap:clamp(8px,2.6vw,18px);flex-wrap:wrap;
+    border-top:1px solid var(--line);padding:7px 2px 6px;
+    font-family:var(--mono);font-size:clamp(9px,2.35vw,12px);color:var(--dim)}
+  .hud b{color:#c3d2e0;font-weight:400}
+  .hud .sp{flex:1 1 0;min-width:0}
+  #bulbs{font-family:var(--mono);font-size:inherit;color:#9fb2c2;background:#0d151d;
+    border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;
+    transition:color .2s,border-color .2s,background .2s;white-space:nowrap}
+  #bulbs:hover{color:#d6e4f0;border-color:#263543}
+  #bulbs:active{transform:translateY(1px)}
+  #bulbs.on{color:#ffd280;border-color:#3a3020;background:#151009}
+
+  .tab{display:flex;align-items:center;gap:7px;padding:6px 2px 5px;
+    font-family:var(--mono);font-size:clamp(9px,2.3vw,12px);color:#8ea1b3}
+  .dot{width:6px;height:6px;border-radius:50%;background:#58c494;box-shadow:0 0 8px #58c49499}
+
+  pre.code{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:clamp(8px,2vw,13px) clamp(10px,2.4vw,16px);
+    font-family:var(--mono);font-size:clamp(9px,2.45vw,13.5px);line-height:1.62;
+    overflow-x:auto;color:#c6d2de;-webkit-overflow-scrolling:touch}
+  pre.code div{white-space:pre}
+  .ln{display:inline-block;width:2.3em;color:#3b4c5c;-webkit-user-select:none;user-select:none}
+  .k{color:#ff8076}.n{color:#80c8ff}.f{color:#cea8ff}.c{color:#6d8194}.m{color:#7ac4ff}
+
+  .foot{margin:8px 0 0;text-align:center;font-family:var(--mono);
+    font-size:clamp(8.5px,2.1vw,11px);color:#41525f}
+  .dl{display:none;margin:8px 0 0;text-align:center;font-family:var(--mono);
+    font-size:clamp(9px,2.3vw,11.5px)}
+  .dl a{color:#7ff0b4;text-decoration:none;border-bottom:1px solid rgba(127,240,180,.25);padding-bottom:1px}
+  .dl a:hover{color:#a9ffd2}
+
+  @media (max-height:600px) and (orientation:landscape){
+    header{padding-top:calc(env(safe-area-inset-top) + 6px)}
+    .sub{display:none}
+    pre.code{display:none}
+    .tab{display:none}
+    .foot{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Merry Christmas, <span class="name">민영</span>!<span class="tree">🎄</span></h1>
+    <p class="sub"><b>민영이 전용 크리스마스 트리</b> · special tree for 민영</p>
+  </header>
+
+  <div id="stage">
+    <canvas id="scene"></canvas>
+    <div id="hint">드래그해서 돌려 보세요 · drag to spin</div>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <div class="hud">
+        <span>rotation <b id="hRot">020.00°</b></span>
+        <span>lights <b id="hLights">24</b></span>
+        <span>letters <b id="hLetters">4,900</b></span>
+        <span class="sp"></span>
+        <span>running · <b>30 fps</b></span>
+        <button id="bulbs" class="on" type="button">조명 on</button>
+      </div>
+      <div class="tab"><span class="dot"></span>py agac.py</div>
+      <pre class="code"><div><span class="ln">78</span><span class="k">def</span> <span class="f">shade</span>(y, Y0, Y1):</div><div><span class="ln">79</span>    f = <span class="m">np</span>.<span class="f">clip</span>((y - Y0) / (Y1 - Y0), <span class="n">0</span>, <span class="n">1</span>)</div><div><span class="ln">80</span>    <span class="k">return</span> <span class="n">0.03</span> + <span class="n">0.84</span> * (<span class="n">1</span> - f) ** <span class="n">1.08</span></div><div><span class="ln">81</span></div><div><span class="ln">82</span><span class="c"># merry christmas, 민영 — every letter here is yours</span></div><div><span class="ln">83</span>tree = [<span class="f">shade</span>(y, <span class="n">0</span>, TREE_H) <span class="k">for</span> y <span class="k">in</span> rows]</div></pre>
+      <p class="foot"># made with canvas · no libraries · drag me</p>
+      <p class="dl"><a id="dl" href="christmas_tree_gift.mp4" download>⤓ christmas_tree_gift.mp4 · 영상으로도 받기</a></p>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const TREE_H = 2.26, TREE_R = 1.12;
+  const EYE_Y = 1.72, EYE_Z = 4.20, PITCH = 0.135;
+
+  const CHARS = ['·', '.', '*', '+', '#', '@', '0', '1', '●'];
+  const BULB_CH = 8;
+  const CH_W = [0.30, 0.36, 0.21, 0.09, 0.03, 0.0, 0.005, 0.005, 0.0];
+  const CR_W = [0.04, 0.14, 0.36, 0.24, 0.18, 0.03, 0.005, 0.005, 0.0];
+  const LIGHT_COLORS = ['255,214,96', '255,92,92', '110,170,255', '255,255,255', '140,255,190'];
+
+  const clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+
+  // deterministic rng: the same tree every single time
+  let seed = 20261225 >>> 0;
+  function rnd() {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function gauss() { return (rnd() + rnd() + rnd() + rnd() - 2) * 0.7; }
+  function pick(w) {
+    let s = 0, i;
+    for (i = 0; i < w.length; i++) s += w[i];
+    let r = rnd() * s;
+    for (i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; }
+    return 0;
+  }
+
+  // ── build the point cloud (mirrors agac.py) ───────────────────────────────
+  const tx = [], ty = [], tz = [], tnx = [], tny = [], tnz = [], tf = [], tch = [], tph = [];
+  const SLOPE = TREE_R / TREE_H;
+  const RINGS = 104;
+
+  for (let i = 0; i < RINGS; i++) {
+    const f = i / (RINGS - 1);
+    const y = 0.045 + f * (TREE_H - 0.09);
+    const r = TREE_R * (0.145 + 0.855 * Math.pow(1 - f, 1.30));
+    const n = Math.max(6, Math.round(30 + 330 * Math.pow(1 - f, 0.88)));
+    const twist = i * 0.61;
+    for (let k = 0; k < n; k++) {
+      const a = TAU * k / n + twist + gauss() * 0.012;
+      const rr = Math.max(r * (1 + gauss() * 0.022), 0.004);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const nl = Math.sqrt(1 + SLOPE * SLOPE);
+      tx.push(rr * ca); ty.push(y + gauss() * 0.006); tz.push(rr * sa);
+      tnx.push(ca / nl); tny.push(SLOPE / nl); tnz.push(sa / nl);
+      tf.push(f);
+      tch.push(pick(f > 0.845 ? CR_W : CH_W));
+      tph.push(rnd() * TAU);
+    }
+  }
+  for (let k = 0; k < 190; k++) {              // the disc on top
+    const a = TAU * k / 190, rr = 0.162 * Math.sqrt(rnd());
+    tx.push(rr * Math.cos(a)); ty.push(TREE_H - 0.012); tz.push(rr * Math.sin(a));
+    tnx.push(0); tny.push(1); tnz.push(0);
+    tf.push(1); tch.push(pick(CR_W)); tph.push(rnd() * TAU);
+  }
+  for (let k = 0; k < 150; k++) {              // trunk
+    const a = rnd() * TAU, rr = 0.09 * Math.sqrt(rnd());
+    tx.push(rr * Math.cos(a)); ty.push(rnd() * 0.10); tz.push(rr * Math.sin(a));
+    tnx.push(Math.cos(a)); tny.push(0); tnz.push(Math.sin(a));
+    tf.push(0); tch.push(3); tph.push(rnd() * TAU);
+  }
+
+  const fx = [], fz = [], fph = [];
+  for (let gx = -4.0; gx < 4.0; gx += 0.075) {
+    for (let gz = -2.6; gz < 4.0; gz += 0.075) {
+      fx.push(gx + gauss() * 0.006);
+      fz.push(gz + gauss() * 0.006);
+      fph.push(rnd() * TAU);
+    }
+  }
+
+  const N_T = tx.length, N_F = fx.length;
+  const TX = Float32Array.from(tx), TY = Float32Array.from(ty), TZ = Float32Array.from(tz);
+  const TNX = Float32Array.from(tnx), TNY = Float32Array.from(tny), TNZ = Float32Array.from(tnz);
+  const TF = Float32Array.from(tf), TCH = Uint8Array.from(tch), TPH = Float32Array.from(tph);
+  const FX = Float32Array.from(fx), FZ = Float32Array.from(fz), FPH = Float32Array.from(fph);
+
+  // reflection uses every third letter — enough to read, cheap to draw
+  const REF_STEP = 3, N_R = Math.ceil(N_T / REF_STEP);
+
+  // bulbs
+  const NB = 48;
+  const bx = new Float32Array(NB), by = new Float32Array(NB), bz = new Float32Array(NB);
+  const bper = new Float32Array(NB), bph = new Float32Array(NB), bcol = new Uint8Array(NB);
+  for (let i = 0; i < NB; i++) {
+    const f = clamp(1 - Math.sqrt(rnd()), 0.06, 0.965);
+    const a = rnd() * TAU;
+    const r = TREE_R * (0.145 + 0.855 * Math.pow(1 - f, 1.30)) * 1.02;
+    bx[i] = r * Math.cos(a); by[i] = 0.05 + f * (TREE_H - 0.10); bz[i] = r * Math.sin(a);
+    bper[i] = [2.0, 2.5, 3.3333, 5.0][(rnd() * 4) | 0];
+    bph[i] = rnd() * TAU;
+    bcol[i] = (rnd() * LIGHT_COLORS.length) | 0;
+  }
+
+  // snow
+  function snowLayer(n, rmin, rmax, amin, amax) {
+    const s = { x: new Float32Array(n), y: new Float32Array(n), v: new Float32Array(n),
+                r: new Float32Array(n), a: new Float32Array(n), ph: new Float32Array(n),
+                len: n };
+    for (let i = 0; i < n; i++) {
+      s.x[i] = rnd(); s.y[i] = rnd(); s.v[i] = 0.03 + rnd() * 0.07;
+      s.r[i] = rmin + rnd() * (rmax - rmin); s.a[i] = amin + rnd() * (amax - amin);
+      s.ph[i] = rnd() * TAU;
+    }
+    return s;
+  }
+  const snowBack = snowLayer(110, 0.6, 1.5, 0.10, 0.30);
+  const snowFront = snowLayer(32, 1.3, 2.4, 0.22, 0.45);
+
+  // ── palette + glyph atlas ────────────────────────────────────────────────
+  const GREEN0 = [16, 56, 36], GREEN1 = [66, 184, 108], GREEN2 = [170, 255, 198], WHITE = [236, 243, 239];
+  const PAL = [], PAL_WHITE = [], FLOOR_PAL = [], REFL_PAL = [];
+
+  function mix(a, b, t) {
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+  function pushCol(c) {
+    PAL.push('rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')');
+    return PAL.length - 1;
+  }
+  const NGREEN = 26;
+  for (let i = 0; i < NGREEN; i++) {
+    const t = i / (NGREEN - 1);
+    let c = mix(GREEN0, GREEN1, clamp(t * 1.9, 0, 1));
+    c = mix(c, GREEN2, clamp((t - 0.52) * 2.8, 0, 1));
+    pushCol(c);
+  }
+  for (let i = 0; i < 7; i++) PAL_WHITE.push(pushCol(mix([152, 174, 162], WHITE, i / 6)));
+  for (let i = 0; i < 8; i++) FLOOR_PAL.push(pushCol(mix([9, 24, 18], [76, 142, 114], i / 7)));
+  for (let i = 0; i < 6; i++) REFL_PAL.push(pushCol(mix([6, 16, 12], [40, 108, 72], i / 5)));
+
+  let atlas = [];
+  let cellW = 8, cellH = 11, cols = 0, rows = 0;
+  let stageW = 720, stageH = 900, dpr = 1;
+  let focal = 1100, camX = 360, camY = 480;
+
+  const PAD = 2;                    // a little air so no glyph is clipped
+  function buildAtlas() {
+    const fpx = Math.max(6, Math.min(cellW * 1.52, cellH * 1.08));
+    const font = '700 ' + fpx.toFixed(2) + 'px ui-monospace, Menlo, Consolas, monospace';
+    const tw = Math.ceil((cellW + PAD) * dpr);
+    const th = Math.ceil((cellH + PAD) * dpr);
+    atlas = PAL.map(function (color) {
+      const row = new Array(CHARS.length);
+      for (let ci = 0; ci < CHARS.length; ci++) {
+        const c = document.createElement('canvas');
+        c.width = tw; c.height = th;
+        const g = c.getContext('2d');
+        g.scale(dpr, dpr);
+        g.font = font;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#fff';
+        g.fillText(CHARS[ci], (cellW + PAD) / 2, (cellH + PAD) / 2 + 0.4);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = color;
+        g.fillRect(0, 0, cellW + PAD, cellH + PAD);
+        row[ci] = c;
+      }
+      return row;
+    });
+  }
+
+  // ── canvases ─────────────────────────────────────────────────────────────
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const bgLayer = document.createElement('canvas');
+  const bgCtx = bgLayer.getContext('2d');
+
+  const hRot = document.getElementById('hRot');
+  const hLights = document.getElementById('hLights');
+  const hLetters = document.getElementById('hLetters');
+  const bulbsBtn = document.getElementById('bulbs');
+  const hint = document.getElementById('hint');
+
+  let cellCh = null, cellPal = null, cellZ = null;
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    stageW = Math.max(1, r.width || window.innerWidth);
+    stageH = Math.max(1, r.height || window.innerHeight * 0.6);
+    dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+    canvas.width = Math.round(stageW * dpr);
+    canvas.height = Math.round(stageH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bgLayer.width = canvas.width;
+    bgLayer.height = canvas.height;
+
+    cellW = clamp(stageW / 78, 5, 12);
+    cellH = cellW * 1.38;
+    cols = Math.ceil(stageW / cellW) + 1;
+    rows = Math.ceil(stageH / cellH) + 1;
+    cellCh = new Int16Array(cols * rows);
+    cellPal = new Int16Array(cols * rows);
+    cellZ = new Float32Array(cols * rows);
+
+    focal = Math.min(stageH * 1.40, stageW * 1.62);
+    camX = stageW / 2;
+    camY = stageH * 0.575;
+    buildAtlas();
+    paintBackground();
+  }
+
+  function paintBackground() {
+    const g = bgCtx, w = canvas.width, h = canvas.height;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#05080c');
+    grad.addColorStop(0.55, '#080c11');
+    grad.addColorStop(1, '#0b1015');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+    const halo = g.createRadialGradient(w * 0.5, h * 0.46, 0, w * 0.5, h * 0.46, Math.max(w, h) * 0.62);
+    halo.addColorStop(0, 'rgba(18,48,38,0.50)');
+    halo.addColorStop(0.45, 'rgba(10,26,21,0.24)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, w, h);
+    const vig = g.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.24,
+                                       w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, w, h);
+  }
+
+  // one soft sprite per light colour, so a frame never builds a gradient in a loop
+  const glowSprites = LIGHT_COLORS.map(function (c) {
+    const size = 64, cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const g = cv.getContext('2d');
+    const rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    rg.addColorStop(0, 'rgba(' + c + ',0.95)');
+    rg.addColorStop(0.25, 'rgba(' + c + ',0.42)');
+    rg.addColorStop(1, 'rgba(' + c + ',0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, size, size);
+    return cv;
+  });
+  const starSprite = (function () {
+    const size = 96, cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const g = cv.getContext('2d');
+    const rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    rg.addColorStop(0, 'rgba(255,242,196,0.95)');
+    rg.addColorStop(0.22, 'rgba(255,216,132,0.40)');
+    rg.addColorStop(1, 'rgba(255,196,96,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, size, size);
+    return cv;
+  })();
+
+  // ── state ────────────────────────────────────────────────────────────────
+  let theta = 20 * Math.PI / 180;
+  let autoSpin = true, vel = 0, dragging = false, lastX = 0;
+  let lightsOn = true;
+  let t0 = 0, fpsT = 0;
+
+  canvas.addEventListener('pointerdown', function (e) {
+    dragging = true; lastX = e.clientX; vel = 0;
+    canvas.classList.add('drag');
+    if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
+    hint.className = 'gone';
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    lastX = e.clientX;
+    theta -= dx * 0.0072;
+    vel = -dx * 0.0072;
+  });
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    canvas.classList.remove('drag');
+    setTimeout(function () { if (!dragging) { vel = 0; autoSpin = true; } }, 2400);
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', endDrag);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { theta += 0.12; }
+    if (e.key === 'ArrowRight') { theta -= 0.12; }
+  });
+
+  bulbsBtn.addEventListener('click', function () {
+    lightsOn = !lightsOn;
+    bulbsBtn.textContent = lightsOn ? '조명 on' : '조명 off';
+    bulbsBtn.className = lightsOn ? 'on' : '';
+  });
+
+  // ── render ───────────────────────────────────────────────────────────────
+  const LN = (function () {
+    const v = [-0.42, 0.42, 0.80], n = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    return [v[0] / n, v[1] / n, v[2] / n];
+  })();
+  const cA = Math.cos(PITCH), sA = Math.sin(PITCH);
+  const INF = 1e9;
+
+  function render(now) {
+    if (!t0) { t0 = now; fpsT = now; }
+    const t = (now - t0) / 1000;
+
+    if (autoSpin && !dragging) theta += 0.0062;
+
+    const ct = Math.cos(theta), st = Math.sin(theta);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(bgLayer, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    drawSnow(snowBack, t, stageW, stageH);
+
+    cellCh.fill(-1);
+    cellZ.fill(INF);
+
+    // ─ the reflection, upside down and dim
+    for (let i = 0, k = 0; i < N_T; i += REF_STEP, k++) {
+      const x = TX[i], y = -TY[i] * 0.92, z = TZ[i];
+      const X = x * ct + z * st, Z = -x * st + z * ct;
+      const dy = y - EYE_Y, dz = Z - EYE_Z;
+      const Yc = dy * cA - dz * sA;
+      let Zc = -(dy * sA + dz * cA);
+      if (Zc < 0.3) continue;
+      const sx = camX + focal * X / Zc;
+      const sy = camY - focal * Yc / Zc;
+      const c = (sx / cellW) | 0, r = (sy / cellH) | 0;
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      const zz = Zc + 0.9;
+      if (zz >= cellZ[idx]) continue;
+      const fade = clamp(1 + y * 2.6, 0.05, 1);
+      const ri = clamp(Math.round(fade * 4.2), 0, REFL_PAL.length - 1);
+      cellZ[idx] = zz;
+      cellCh[idx] = TCH[i];
+      cellPal[idx] = REFL_PAL[ri];
+    }
+
+    // ─ the tree
+    for (let i = 0; i < N_T; i++) {
+      const x = TX[i], y = TY[i], z = TZ[i];
+      const X = x * ct + z * st, Z = -x * st + z * ct;
+      const dy = y - EYE_Y, dz = Z - EYE_Z;
+      const Yc = dy * cA - dz * sA;
+      let Zc = -(dy * sA + dz * cA);
+      if (Zc < 0.3) Zc = 0.3;
+      const sx = camX + focal * X / Zc;
+      const sy = camY - focal * Yc / Zc;
+      const c = (sx / cellW) | 0, r = (sy / cellH) | 0;
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      if (Zc >= cellZ[idx]) continue;
+
+      const nX = TNX[i] * ct + TNZ[i] * st;
+      const nZ = -TNX[i] * st + TNZ[i] * ct;
+      let diff = nX * LN[0] + TNY[i] * LN[1] + nZ * LN[2];
+      if (diff < 0) diff = 0;
+      const rim = Math.pow(1 - Math.abs(nZ), 2.5) * clamp(-nX * 1.3, 0, 1) * 0.45;
+      const ridge = 0.74 + 0.26 * Math.cos(TF[i] * 26 * TAU);
+      let b = (0.34 + 1.12 * Math.pow(diff, 1.05) + rim) *
+              (0.90 + 0.10 * Math.sin(t / 2.5 * TAU + TPH[i])) * ridge;
+      b *= 0.92 + 0.08 * clamp(Zc / 4.6, 0, 1);
+      b = clamp(b, 0, 1.25);
+
+      let pal;
+      if (TF[i] > 0.845) {
+        if (b < 0.70) b = 0.70;
+        pal = PAL_WHITE[clamp(Math.round((b - 0.70) / 0.55 * 6), 0, 6)];
+      } else {
+        pal = clamp(Math.round(b * (NGREEN - 1) / 1.2), 0, NGREEN - 1);
+      }
+      cellZ[idx] = Zc; cellCh[idx] = TCH[i]; cellPal[idx] = pal;
+    }
+
+    // ─ the floor
+    for (let i = 0; i < N_F; i++) {
+      const x = FX[i], z = FZ[i];
+      const X = x * ct + z * st, Z = -x * st + z * ct;
+      const dy = -EYE_Y, dz = Z - EYE_Z;
+      const Yc = dy * cA - dz * sA;
+      let Zc = -(dy * sA + dz * cA);
+      if (Zc < 0.3) Zc = 0.3;
+      const sx = camX + focal * X / Zc;
+      const sy = camY - focal * Yc / Zc;
+      const c = (sx / cellW) | 0, r = (sy / cellH) | 0;
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      const zz = Zc + 0.14;
+      if (zz >= cellZ[idx]) continue;
+      const rr = Math.sqrt(x * x + z * z);
+      let lum = 0.62 * Math.exp(-Math.pow(rr / 3.1, 2)) * (0.6 + 0.4 * Math.sin(rr * 4.2 - t * 2.0 + FPH[i]));
+      lum += 0.16 * Math.exp(-Math.pow(rr / 1.5, 2));
+      if (rr < 1.05) lum *= 0.45 + 0.55 * (rr / 1.05);
+      const fi = clamp(Math.round(lum * 22), 0, FLOOR_PAL.length - 1);
+      if (fi <= 0) continue;
+      cellZ[idx] = zz; cellCh[idx] = FPH[i] > 4.7 ? 0 : 1; cellPal[idx] = FLOOR_PAL[fi];
+    }
+
+    // ─ paint the character grid
+    let letters = 0;
+    const dw = cellW, dh = cellH;
+    for (let r = 0; r < rows; r++) {
+      const py = r * dh, base = r * cols;
+      for (let c = 0; c < cols; c++) {
+        const i = base + c;
+        const ch = cellCh[i];
+        if (ch < 0) continue;
+        ctx.drawImage(atlas[cellPal[i]][ch], c * dw - PAD / 2, py - PAD / 2, dw + PAD, dh + PAD);
+        letters++;
+      }
+    }
+
+    // ─ bulbs
+    let litCount = 0;
+    if (lightsOn) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < NB; i++) {
+        const I = Math.pow(0.55 + 0.45 * Math.sin(t / bper[i] * TAU + bph[i]), 1.35);
+        if (I <= 0.44) continue;
+        litCount++;
+        const x = bx[i], y = by[i], z = bz[i];
+        const X = x * ct + z * st, Z = -x * st + z * ct;
+        const dy = y - EYE_Y, dz = Z - EYE_Z;
+        const Yc = dy * cA - dz * sA;
+        let Zc = -(dy * sA + dz * cA);
+        if (Zc < 0.3) Zc = 0.3;
+        const sx = camX + focal * X / Zc;
+        const sy = camY - focal * Yc / Zc;
+        const rad = (1.5 + 4.4 * I) * cellW * 0.42;
+        ctx.globalAlpha = 0.75 * I;
+        ctx.drawImage(glowSprites[bcol[i]], sx - rad, sy - rad, rad * 2, rad * 2);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(' + LIGHT_COLORS[bcol[i]] + ',1)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(1.2, cellW * 0.19), 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    drawStar(t, ct, st);
+    drawSnow(snowFront, t, stageW, stageH);
+
+    if (now - fpsT > 260) {
+      fpsT = now;
+      hRot.textContent = (((theta * 180 / Math.PI) % 360) + 360).toFixed(2).padStart(6, '0') + '°';
+      hLights.textContent = String(litCount);
+      hLetters.textContent = letters.toLocaleString('en-US');
+    }
+    requestAnimationFrame(render);
+  }
+
+  function drawStar(t, ct, st) {
+    const y = TREE_H + 0.09;
+    const X = 0, Z = 0;
+    const dy = y - EYE_Y, dz = Z - EYE_Z;
+    const Yc = dy * cA - dz * sA;
+    let Zc = -(dy * sA + dz * cA);
+    if (Zc < 0.3) Zc = 0.3;
+    const sx = camX + focal * X / Zc;
+    const sy = camY - focal * Yc / Zc;
+    const pulse = 0.72 + 0.28 * Math.sin(t / 2.5 * TAU);
+    const rad = cellW * 8 * pulse;
+
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.85 * pulse;
+    ctx.drawImage(starSprite, sx - rad, sy - rad, rad * 2, rad * 2);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    const gx = Math.round(sx / cellW) * cellW + cellW / 2;
+    const gy = Math.round(sy / cellH) * cellH + cellH / 2;
+    const s = cellW * 0.62;
+    ctx.fillStyle = 'rgba(255,248,214,' + (0.75 + 0.25 * pulse) + ')';
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - s); ctx.lineTo(gx + s * 0.26, gy - s * 0.26);
+    ctx.lineTo(gx + s, gy); ctx.lineTo(gx + s * 0.26, gy + s * 0.26);
+    ctx.lineTo(gx, gy + s); ctx.lineTo(gx - s * 0.26, gy + s * 0.26);
+    ctx.lineTo(gx - s, gy); ctx.lineTo(gx - s * 0.26, gy - s * 0.26);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,252,236,' + (0.9 * pulse) + ')';
+    ctx.beginPath(); ctx.arc(gx, gy, Math.max(1.3, cellW * 0.18), 0, TAU); ctx.fill();
+  }
+
+  function drawSnow(layer, t, w, h) {
+    const n = layer.len;
+    for (let i = 0; i < n; i++) {
+      const x = (layer.x[i] * w + Math.sin(t * 0.35 + layer.ph[i]) * 10 + w) % w;
+      const y = ((layer.y[i] + layer.v[i] * t) % 1) * h;
+      ctx.globalAlpha = layer.a[i];
+      ctx.fillStyle = 'rgb(206,220,238)';
+      ctx.beginPath();
+      ctx.arc(x, y, layer.r[i], 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ── go ───────────────────────────────────────────────────────────────────
+  let resizeTimer = null;
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 100);
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(document.getElementById('stage'));
+
+  resize();
+  requestAnimationFrame(render);
+  setTimeout(function () { hint.className = 'gone'; }, 9000);
+
+  // the video link only makes sense where the file can actually be fetched
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    document.querySelector('.dl').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>
