@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼬리질문 — 자소서에서 면접 질문이 먼저 보입니다</title>
+<meta name="description" content="자소서를 붙여넣으면 면접관이 물을 꼬리질문과 위험 문장을 짚어 줍니다. 붙여넣은 글은 서버로 가지 않고 브라우저 안에서만 처리됩니다.">
+<meta property="og:title" content="꼬리질문 — 자소서에서 면접 질문이 먼저 보입니다">
+<meta property="og:description" content="자소서를 붙여넣으면 면접관이 물을 꼬리질문과 위험 문장을 짚어 줍니다. 서버 전송 없음, 로그인 없음, 무료.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lukemin-dev.github.io/newchrismastree/kkorijilmun/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b1b2f'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='%23ffcc57' font-family='sans-serif' font-weight='700'%3E%E2%86%B2%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#15162b;
+    --ink-2:#3d3f5a;
+    --muted:#6b6e8a;
+    --line:#e4e5ef;
+    --bg:#f5f6fa;
+    --card:#ffffff;
+    --accent:#3b34c9;
+    --accent-soft:#eeedff;
+    --warn:#b4530a;
+    --warn-soft:#fff4e5;
+    --ok:#0f7a5a;
+    --ok-soft:#e8f7f1;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    -webkit-text-size-adjust:100%;
+    word-break:keep-all;
+  }
+  a{color:var(--accent)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* 상단 바 */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(245,246,250,.88);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar .bar{display:flex;align-items:center;gap:12px;height:60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:18px;color:var(--ink);text-decoration:none}
+  .brand .mark{
+    width:28px;height:28px;border-radius:9px;background:var(--ink);color:#ffcc57;
+    display:grid;place-items:center;font-size:17px;font-weight:800;line-height:1;
+  }
+  .badges{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .badge{
+    font-size:12px;font-weight:600;color:var(--ink-2);
+    background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;
+  }
+  .badge.privacy{color:var(--ok);border-color:#c9e9de;background:var(--ok-soft)}
+  @media (max-width:560px){
+    .badges .badge:not(.privacy){display:none}
+    .hero{padding-top:24px}
+    .card{padding:18px}
+    .stat{padding:6px 9px;font-size:12px}
+  }
+
+  /* 히어로 */
+  .hero{padding:34px 0 10px}
+  .kicker{
+    display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.02em;
+    color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:5px 12px;margin-bottom:14px;
+  }
+  h1{
+    font-size:clamp(30px,5.2vw,46px);line-height:1.16;letter-spacing:-.035em;margin:0 0 12px;font-weight:800;
+  }
+  h1 em{font-style:normal;background:linear-gradient(transparent 78%, #ffe89a 78%);padding:0 2px}
+  .lede{margin:0;color:var(--ink-2);font-size:16.5px;max-width:660px}
+
+  /* 레이아웃 */
+  .grid{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:22px;align-items:start;padding:26px 0 40px}
+  @media (max-width:940px){ .grid{grid-template-columns:1fr} }
+
+  #resultCard{scroll-margin-top:82px}
+  .verdict{
+    margin:14px 0 0;padding:13px 15px;border-radius:12px;background:#fffaeb;
+    border:1px solid #efd894;box-shadow:inset 3px 0 0 #f0b429;
+    font-size:14px;line-height:1.6;color:#5b4a13;
+  }
+  .verdict b{color:#3f3305}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card + .card{margin-top:18px}
+  .card h2{font-size:15px;margin:0 0 4px;letter-spacing:-.01em}
+  .card .sub{margin:0 0 14px;font-size:13px;color:var(--muted)}
+
+  .sticky-col{position:sticky;top:78px}
+  @media (max-width:940px){ .sticky-col{position:static} }
+
+  /* 입력 */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 16px}
+  .chip{
+    font:inherit;font-size:13.5px;font-weight:600;color:var(--ink-2);
+    background:#f7f7fb;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;
+    transition:.15s;
+  }
+  .chip:hover{border-color:#c9cae0}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  label.field{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin:0 0 6px}
+  label.field span{font-weight:500;color:var(--muted)}
+  textarea,input[type=text]{
+    width:100%;font:inherit;color:var(--ink);background:#fbfbfd;
+    border:1px solid var(--line);border-radius:12px;padding:12px 13px;resize:vertical;
+    transition:.15s;
+  }
+  textarea:focus,input[type=text]:focus{outline:none;border-color:#a9a4f0;background:#fff;box-shadow:0 0 0 3px #eeedff}
+  #essay{min-height:236px;line-height:1.75}
+  .hint{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+  .actions{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .btn{
+    font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);
+    background:#ful;background:#fff;color:var(--ink-2);padding:11px 16px;cursor:pointer;transition:.15s;
+  }
+  .btn:hover{border-color:#c9cae0;color:var(--ink)}
+  .btn.primary{
+    background:var(--ink);border-color:var(--ink);color:#fff;padding:12px 20px;
+    box-shadow:0 6px 16px rgba(21,22,43,.16);
+  }
+  .btn.primary:hover{background:#000;transform:translateY(-1px)}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:8px 10px}
+  .btn.ghost:hover{color:var(--ink);background:#f1f1f7}
+  .learnmore{margin-left:auto;font-size:12.5px}
+
+  /* 빈 상태 */
+  .empty{padding:18px 4px;color:var(--ink-2)}
+  .steps{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:12px}
+  .steps li{display:flex;gap:12px;align-items:flex-start;font-size:14px}
+  .steps .n{
+    flex:none;width:24px;height:24px;border-radius:8px;background:var(--accent-soft);color:var(--accent);
+    font-weight:800;font-size:12.5px;display:grid;place-items:center;margin-top:2px;
+  }
+  .example-box{
+    margin-top:16px;padding:14px;border:1px dashed #d6d7e6;border-radius:12px;background:#fafaff;
+    font-size:13.5px;color:var(--ink-2);
+  }
+  .example-box b{color:var(--ink)}
+
+  /* 결과 */
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+  .stat{background:#f7f7fb;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:12.5px;color:var(--ink-2)}
+  .stat b{color:var(--ink);font-size:14px;margin-right:4px}
+
+  .qlist{list-style:none;counter-reset:q;margin:6px 0 0;padding:0;display:grid;gap:12px}
+  .qlist li{
+    counter-increment:q;position:relative;padding:14px 16px 14px 50px;border:1px solid var(--line);
+    border-radius:14px;background:#fff;
+  }
+  .qlist li::before{
+    content:counter(q);position:absolute;left:14px;top:13px;
+    width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;
+    font-size:12.5px;font-weight:700;display:grid;place-items:center;
+  }
+  .qlist .q{font-weight:700;letter-spacing:-.01em;margin:0 0 6px;font-size:15px}
+  .qlist .why{font-size:13px;color:var(--muted);margin:0}
+  .qlist .why b{color:var(--ink-2);font-weight:600}
+
+  .flaglist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+  .flag{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+  .flag .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+  .tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px}
+  .tag.lv2{background:var(--warn-soft);color:var(--warn)}
+  .tag.lv1{background:#f1f1f8;color:var(--ink-2)}
+  .flag .sent{font-size:13.5px;margin:0 0 6px;color:var(--ink)}
+  .flag .fix{font-size:12.5px;color:var(--muted);margin:0}
+  .flag .fix b{color:var(--ink-2);font-weight:600}
+  .more{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+
+  /* STAR */
+  .star{display:grid;gap:10px;margin-top:4px}
+  .star .row{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:start}
+  .star .k{
+    font-size:12.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);
+    border-radius:9px;padding:7px 0;text-align:center;margin-top:2px;
+  }
+  .star textarea{min-height:52px;font-size:13.5px}
+
+  /* 타이머 */
+  .timer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:4px}
+  .clock{font-variant-numeric:tabular-nums;font-size:32px;font-weight:800;letter-spacing:-.02em;min-width:104px}
+  .clock.done{color:var(--warn)}
+  .timer .note{font-size:12.5px;color:var(--muted);margin-left:auto}
+
+  /* 푸터 */
+  footer{border-top:1px solid var(--line);padding:22px 0 44px;color:var(--muted);font-size:13px}
+  footer .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  footer a{color:var(--ink-2)}
+  .badgebadge{
+    display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--ink-2);text-decoration:none;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);
+    background:var(--ink);color:#fff;font-size:13.5px;font-weight:600;padding:11px 18px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.22s;z-index:50;box-shadow:0 10px 26px rgba(0,0,0,.22)
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .divider{height:1px;background:var(--line);margin:16px 0}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media print{ .topbar,.actions,.timer,footer .row .badgebadge{display:none} .grid{display:block} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap bar">
+    <a class="brand" href="./"><span class="mark">↲</span>꼬리질문</a>
+    <div class="badges">
+      <span class="badge privacy">서버 전송 없음</span>
+      <span class="badge">로그인 없음</span>
+      <span class="badge">무료</span>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="kicker">자소서 문장 검진 · 면접 예상 질문</span>
+    <h1>자소서를 붙여넣으면,<br><em>면접관이 물을 질문</em>이 먼저 보입니다.</h1>
+    <p class="lede">면접은 자소서에서 시작됩니다. 근거 없는 숫자, 누구나 쓰는 문장, 주체가 사라진 문단을 짚고, 그 자리에서 나올 꼬리질문을 뽑아 드립니다. 붙여넣은 글은 이 브라우저 밖으로 나가지 않습니다.</p>
+  </section>
+
+  <div class="grid">
+    <!-- 입력 -->
+    <div class="sticky-col">
+      <div class="card">
+        <h2>자소서 붙여넣기</h2>
+        <p class="sub">문항과 답변을 그대로 넣어 주세요. 저장되지 않습니다.</p>
+
+        <div class="chips" role="group" aria-label="문항 유형">
+          <button class="chip" data-type="성장과정" aria-pressed="false">성장과정</button>
+          <button class="chip" data-type="지원동기" aria-pressed="true">지원동기</button>
+          <button class="chip" data-type="직무역량" aria-pressed="false">직무역량</button>
+          <button class="chip" data-type="갈등·협업" aria-pressed="false">갈등·협업</button>
+          <button class="chip" data-type="입사 후 포부" aria-pressed="false">입사 후 포부</button>
+        </div>
+
+        <label class="field" for="question">문항 <span>(선택)</span></label>
+        <input type="text" id="question" placeholder="예: 지원동기와 입사 후 포부를 작성해 주세요 (500자)">
+        <div style="height:12px"></div>
+
+        <label class="field" for="essay">답변 <span>(붙여넣기)</span></label>
+        <textarea id="essay" placeholder="여기에 자소서 답변을 붙여넣으세요."></textarea>
+        <p class="hint" id="counter">0자 (공백 포함) · 0자 (공백 제외)</p>
+
+        <div class="actions">
+          <button class="btn primary" id="analyze">꼬리질문 뽑기</button>
+          <button class="btn" id="sample">예시로 보기</button>
+          <button class="btn ghost" id="clear">지우기</button>
+          <a class="learnmore" href="#how">어떻게 판단하나요?</a>
+        </div>
+      </div>
+
+      <div class="card" id="how">
+        <h2>이렇게 판단합니다</h2>
+        <p class="sub">AI가 글을 대신 써 주지는 않습니다. 면접관이 걸고 넘어질 지점을 규칙으로 찾아냅니다.</p>
+        <ul class="steps">
+          <li><span class="n">1</span><div><b>근거 없는 숫자</b> — 성과를 말했는데 측정 방법이 없으면 “어떻게 잰 값인가요?”가 나옵니다.</div></li>
+          <li><span class="n">2</span><div><b>주체가 사라진 문장</b> — “진행되었습니다”에는 누가 했는지가 없습니다.</div></li>
+          <li><span class="n">3</span><div><b>누구나 쓰는 문장</b> — 지원동기의 상투어는 그 회사가 아니어도 성립합니다.</div></li>
+          <li><span class="n">4</span><div><b>결과 없는 문단</b> — 과정만 있고 결론이 없으면 면접관이 결과를 캐묻습니다.</div></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 결과 -->
+    <div>
+      <div class="card" id="resultCard">
+        <div id="emptyState" class="empty">
+          <h2 style="font-size:17px;margin-bottom:8px">아직 아무것도 넣지 않았어요</h2>
+          <p style="margin:0 0 4px;font-size:14px">왼쪽에 자소서를 붙여넣고 <b>꼬리질문 뽑기</b>를 누르면, 이 자리에 결과가 나옵니다.</p>
+          <div class="example-box">
+            <b>예시로 먼저 볼까요?</b><br>
+            “저는 맡은 일에 최선을 다하는 사람입니다. 팀 프로젝트에서 소통의 중요성을 뼈저리게 느꼈고, 귀사의 비전에 깊이 공감하여 지원했습니다.” 같은 문장이 어떻게 걸리는지 <b>예시로 보기</b>로 확인해 보세요.
+          </div>
+        </div>
+
+        <div id="results" hidden>
+          <div class="stats" id="stats"></div>
+          <div class="verdict" id="verdict"></div>
+          <div class="divider"></div>
+
+          <h2>면접관이 물을 질문 <span id="qcount" style="color:var(--muted);font-weight:600"></span></h2>
+          <p class="sub">위에서부터 말해 보세요. 답이 막히는 질문이 지금 고쳐야 할 문장입니다.</p>
+          <ol class="qlist" id="questions"></ol>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn" id="copyQ">질문 복사</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <h2>점검할 문장 <span id="fcount" style="color:var(--muted);font-weight:600"></span></h2>
+          <p class="sub">표시된 문장을 고치면 질문의 절반이 사라집니다.</p>
+          <ul class="flaglist" id="flags"></ul>
+          <p class="more" id="moreFlags"></p>
+
+          <div class="divider"></div>
+
+          <h2>3분 답변 골격</h2>
+          <p class="sub">면접 답변은 3분을 넘기면 집중이 끊깁니다. 네 칸을 채우고 타이머로 말해 보세요.</p>
+          <div class="star">
+            <div class="row"><div class="k">상황</div><textarea rows="2" placeholder="언제, 어디서, 무엇이 문제였나요?"></textarea></div>
+            <div class="row"><div class="k">행동</div><textarea rows="2" placeholder="내가 직접 고른 선택과 한 일은 무엇인가요?"></textarea></div>
+            <div class="row"><div class="k">결과</div><textarea rows="2" placeholder="숫자나 상태 변화로 무엇이 달라졌나요?"></textarea></div>
+            <div class="row"><div class="k">배운 점</div><textarea rows="2" placeholder="다시 한다면 무엇을 다르게 할 건가요?"></textarea></div>
+          </div>
+          <div class="timer" style="margin-top:14px">
+            <div class="clock" id="clock">3:00</div>
+            <button class="btn" id="timerBtn">시작</button>
+            <button class="btn ghost" id="timerReset">초기화</button>
+            <span class="note">소리 없이 조용히 돌아갑니다</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="privacyCard">
+        <h2>자소서는 이 브라우저를 떠나지 않습니다</h2>
+        <p class="sub" style="margin-bottom:0">서버로 보내지 않고, 계정도 만들지 않고, 저장하지도 않습니다. 새로고침하면 붙여넣은 글은 사라집니다. 그래서 회사 이름이 들어간 초안도 마음 놓고 넣어 볼 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>꼬리질문 — 자소서 문장 검진</span>
+    <span id="boothSlot"></span>
+    <span style="margin-left:auto">AI 비서 '피클'과 함께 기획·구현했습니다.</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // 부스가 열리면 아래 주소를 채우면 푸터에 '선봄 출품작' 배지가 나타납니다.
+  var BOOTH_URL = "";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var essay = $("essay"), questionInput = $("question");
+  var state = { type: "지원동기" };
+
+  /* ---------- 단어 사전 ---------- */
+  var ABSTRACT = ["열정","최선","노력","성실","소통","협업","성장","도전","책임감","긍정","배려","꼼꼼","신뢰","열심히","다양한","폭넓은","유연","주도적"];
+  var CLICHE = [
+    "귀사의 비전","귀사의 발전","귀사에 기여","첫걸음이 되","더 나은 내일","작은 힘이나마",
+    "막중한 책임감","글로벌 인재","한 사람으로 성장","사회에 기여","최선을 다하겠습니다",
+    "뼈저리게 느꼈","가슴 깊이","누구보다","한없이 부족","부족하지만"
+  ];
+  var MEASURE = ["측정","측정했","기준","평균","대비","비교","계산","로그","분석","통계","지표","실험","테스트","집계","산출"];
+  var TEAM = ["함께","협업","팀원","팀 프로젝트","동료","같이","공동","협력"];
+  var SELF = ["제가","저는","저의","내가","나의","저희 팀에서 제가"];
+  var PASSIVE = ["되었습니다","되었고","되었던","진행되었","마무리되었","이루어졌","맡았습니다","참여했습니다","담당했습니다","수행했습니다"];
+  var RESULT_RE = /(\d+\s*(%|퍼센트|개|건|명|곳|배|시간|분|초|원|만원|위|등|종|회|년|개월|주|일|장|줄|페이지|점))|증가|감소|단축|개선|달성|절감|향상|줄였|늘렸|바꿨|바뀌/;
+  var NUMBER_RE = /\d/;
+  var CLAIM_UNIT_RE = /(%|퍼센트|개(?!월)|건|명|곳|배|위|등|회)/;
+  var TIME_UNIT_RE = /\d+\s*(시간|분|초|년|개월|주|일|달)/;
+  var IMPROVE_RE = /(증가|감소|단축|개선|절감|향상|줄였|줄었|늘렸|늘었|달성|절반)/;
+  var NUMBER_UNIT_RE = /(%|퍼센트|개|건|명|곳|배|시간|분|초|원|만원|위|등|종|회|년|개월|주|일|장|줄|페이지|점)/;
+
+  /* ---------- 유틸 ---------- */
+  function splitSentences(text){
+    var out = [], start = 0, i, c, prev, next;
+    for (i = 0; i < text.length; i++){
+      c = text.charAt(i);
+      if (c === "\n"){
+        push(text.slice(start, i)); start = i + 1; continue;
+      }
+      if (c === "." || c === "!" || c === "?" || c === "…"){
+        prev = text.charAt(i - 1); next = text.charAt(i + 1);
+        if (/\d/.test(prev) && /\d/.test(next)) continue;      // 4.23
+        if (/[A-Za-z0-9]/.test(next) && next !== "") continue;  // example.com
+        push(text.slice(start, i + 1)); start = i + 1;
+      }
+    }
+    push(text.slice(start));
+    function push(s){ s = s.replace(/\s+/g, " ").trim(); if (s) out.push(s); }
+    return out;
+  }
+
+  function countOf(s, word){
+    var n = 0, idx = 0;
+    while ((idx = s.indexOf(word, idx)) !== -1){ n++; idx += word.length; }
+    return n;
+  }
+  function hasAny(s, arr){
+    for (var i = 0; i < arr.length; i++) if (s.indexOf(arr[i]) !== -1) return arr[i];
+    return null;
+  }
+  function clip(s, n){ return s.length > n ? s.slice(0, n) + "…" : s; }
+  function churn(s){ return s.replace(/\s+/g, " ").trim(); }
+  function uniq(arr){ return arr.filter(function(v, i){ return arr.indexOf(v) === i; }); }
+  function josa(word, withBatchim, without){
+    var ch = String(word).charAt(String(word).length - 1);
+    var code = ch.charCodeAt(0);
+    if (!(code >= 0xAC00 && code <= 0xD7A3)) return without;
+    return ((code - 0xAC00) % 28) ? withBatchim : without;
+  }
+
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function(){ t.classList.remove("show"); }, 1600);
+  }
+
+  /* ---------- 카운터 ---------- */
+  function updateCounter(){
+    var v = essay.value;
+    var withSp = v.length;
+    var noSp = v.replace(/\s/g, "").length;
+    $("counter").textContent = withSp.toLocaleString() + "자 (공백 포함) · " + noSp.toLocaleString() + "자 (공백 제외)";
+  }
+  essay.addEventListener("input", updateCounter);
+
+  /* ---------- 유형 칩 ---------- */
+  [].forEach.call(document.querySelectorAll(".chip"), function(btn){
+    btn.addEventListener("click", function(){
+      [].forEach.call(document.querySelectorAll(".chip"), function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      state.type = btn.getAttribute("data-type");
+    });
+  });
+
+  /* ---------- 분석 ---------- */
+  function scanSentence(s, measureOk){
+    var tags = [];
+    var info = { number: false, cliche: [], abstract: [], agent: false, team: false, long: false };
+    var nums = NUMBER_RE.test(s) && (CLAIM_UNIT_RE.test(s) || (TIME_UNIT_RE.test(s) && IMPROVE_RE.test(s)));
+    var abstractHits = ABSTRACT.filter(function(w){ return s.indexOf(w) !== -1; });
+    var clicheHits = CLICHE.filter(function(w){ return s.indexOf(w) !== -1; });
+    var len = churn(s).length;
+
+    if (nums && !measureOk){ info.number = true; tags.push({t:"근거 없는 수치", lv:2}); }
+    if (clicheHits.length){ info.cliche = clicheHits; tags.push({t:"누구나 쓰는 문장", lv:2}); }
+    if (abstractHits.length >= 2){ info.abstract = abstractHits; tags.push({t:"추상어 " + abstractHits.length + "개", lv:2}); }
+    else if (abstractHits.length === 1){ info.abstract = abstractHits; tags.push({t:"추상어", lv:1}); }
+    if (hasAny(s, PASSIVE) && !hasAny(s, SELF)){ info.agent = true; tags.push({t:"주체가 안 보임", lv:2}); }
+    if (hasAny(s, TEAM) && !hasAny(s, SELF)){ info.team = true; tags.push({t:"팀 성과와 내 기여", lv:2}); }
+    if (len > 90){ info.long = true; tags.push({t:"숨 찰 문장", lv:1}); }
+
+    return { text: churn(s), tags: tags, info: info, len: len };
+  }
+
+  function typeQuestions(type){
+    var base;
+    if (type === "지원동기"){
+      base = [
+        ["우리 회사가 아니면 안 되는 이유가 무엇인가요? 경쟁사와 비교해 본 적 있나요?",
+         "‘지원동기’ 문항에서 거의 매번 나오는 질문입니다. 경쟁사 이름을 넣어 답할 수 있어야 준비된 답입니다."],
+        ["이 직무를 3년 뒤에도 하고 있을 것 같나요? 그 이유는요?",
+         "지원동기는 ‘왜 이 회사’와 ‘왜 이 직무’를 함께 봅니다."]
+      ];
+    } else if (type === "성장과정"){
+      base = [
+        ["그 경험이 지금 다시 반복된다면, 예전과 다르게 할 일은 무엇인가요?",
+         "성장과정은 결론보다 ‘그 뒤에 무엇이 달라졌는지’를 봅니다."],
+        ["그때 배운 것을 최근에 실제로 써 먹은 사례가 있나요?",
+         "배웠다는 말은 다음 사례로만 증명됩니다."]
+      ];
+    } else if (type === "직무역량"){
+      base = [
+        ["그 기술을 어디까지 써 봤고, 어디서 막혔나요?",
+         "직무역량 문항은 ‘해 봤다’보다 ‘어디서 막혔고 어떻게 넘었나’를 확인합니다."],
+        ["그 일을 혼자 처음부터 끝까지 해 본 적이 있나요?",
+         "역할이 나뉜 경험은 기여도를 확인하려고 꼭 물어봅니다."]
+      ];
+    } else if (type === "갈등·협업"){
+      base = [
+        ["상대가 끝까지 동의하지 않았다면 어떻게 했을까요?",
+         "갈등 문항은 ‘해결됐다’보다 ‘안 됐을 때의 태도’를 봅니다."],
+        ["그 갈등은 누구의 잘못이었다고 생각하나요?",
+         "상대를 탓하는 답인지, 자기 몫을 말하는 답인지 확인하는 질문입니다."]
+      ];
+    } else {
+      base = [
+        ["입사 후 첫 3개월에 무엇을 하겠다는 건가요?",
+         "포부 문항은 ‘열심히’ 대신 첫 과제를 말할 수 있는지 봅니다."],
+        ["그 계획이 회사 사정과 어긋나면 무엇을 먼저 포기하시겠어요?",
+         "우선순위를 확인하는 꼬리질문입니다."]
+      ];
+    }
+    return base;
+  }
+
+  function analyze(){
+    var raw = essay.value.trim();
+    if (raw.length < 20){
+      toast("자소서를 20자 이상 붙여넣어 주세요");
+      essay.focus();
+      return;
+    }
+
+    var parasRaw = raw.split(/\n/).map(churn).filter(Boolean);
+    var scanned = [];
+    parasRaw.forEach(function(p){
+      var measureOk = !!hasAny(p, MEASURE);
+      splitSentences(p).forEach(function(s){ scanned.push(scanSentence(s, measureOk)); });
+    });
+
+    var b = { number: [], cliche: [], abstract: [], agent: [], team: [], long: [] };
+    scanned.forEach(function(c){
+      if (c.info.number) b.number.push(c);
+      if (c.info.abstract.length) b.abstract.push(c);
+      if (c.info.agent) b.agent.push(c);
+      if (c.info.team) b.team.push(c);
+      if (c.info.long) b.long.push(c);
+      b.cliche = b.cliche.concat(c.info.cliche);
+    });
+    b.cliche = uniq(b.cliche);
+
+    /* 문단 단위: 결과가 하나도 없는 글 */
+    var paras = raw.split(/\n\s*\n|\n/).map(churn).filter(function(p){ return p.length > 20; });
+    var resultless = paras.filter(function(p){ return !RESULT_RE.test(p); });
+
+    /* 중복 단어 */
+    var counts = {}, repeat = null;
+    scanned.map(function(c){ return c.text; }).join(" ").split(/[^가-힣A-Za-z]+/).forEach(function(w){
+      if (w.length >= 2){ counts[w] = (counts[w] || 0) + 1; }
+    });
+    Object.keys(counts).forEach(function(w){
+      if (!repeat && counts[w] >= 4) repeat = { w: w, n: counts[w] };
+    });
+
+    /* 질문 조립: 같은 문제는 한 번만, 심각한 것부터 */
+    var hooks = [];
+
+    b.number.sort(function(x, y){ return y.len - x.len; }).slice(0, 2).forEach(function(c){
+      hooks.push({
+        q: "‘" + clip(c.text, 30) + "’의 숫자는 어떻게 나온 값인가요?",
+        why: "숫자는 있는데 <b>측정 방법</b>이 없습니다. 면접관은 “직접 잰 값인가요, 어디서 가져왔나요?”를 반드시 묻습니다."
+      });
+    });
+
+    if (paras.length && resultless.length === paras.length){
+      hooks.push({
+        q: "말씀하신 과정에서 결국 무엇이 달라졌나요?",
+        why: "문단 어디에도 <b>결과</b>가 없습니다. 과정만 있으면 면접관은 결과를 캐묻고, 답이 없으면 준비가 부족해 보입니다."
+      });
+    }
+
+    if (b.cliche.length){
+      hooks.push({
+        q: "‘" + b.cliche.slice(0, 2).join("’이나 ‘") + "’ 대신, 이 회사여야 하는 이유를 한 문장으로 말해 보시겠어요?",
+        why: "어디에나 붙는 표현이 " + b.cliche.length +
+             "개 있습니다. 지원동기의 상투어는 면접관이 가장 먼저 지웁니다."
+      });
+    }
+
+    if (raw.indexOf("귀사") !== -1 && !b.cliche.length){
+      hooks.push({
+        q: "‘귀사’라고만 썼는데, 회사 이름을 넣으면 어느 문장이 달라지나요?",
+        why: "회사 이름 없이도 성립하는 지원동기는 ‘아무 데나 낸 자소서’로 읽힙니다. 이름을 넣는 순간 확인해야 할 사실이 생깁니다."
+      });
+    }
+
+    if (b.agent.length){
+      hooks.push({
+        q: "‘" + clip(b.agent[0].text, 28) + "’에서 내가 직접 결정한 것은 무엇인가요?",
+        why: "“되었습니다·맡았습니다”에는 행위자가 없습니다. 팀 과제에서 개인 기여를 구분하지 못하면 감점입니다."
+      });
+    }
+
+    if (b.team.length){
+      hooks.push({
+        q: "그 팀 성과 중에서 본인이 만든 부분은 정확히 어디까지인가요?",
+        why: "‘함께·협업’은 나왔지만 ‘제가’가 없습니다. 면접관은 기여도를 확인하려고 여기서 꼬리를 물습니다."
+      });
+    }
+
+    if (b.abstract.length){
+      var pick = b.abstract.slice().sort(function(x, y){ return y.info.abstract.length - x.info.abstract.length; })[0];
+      var words = uniq(pick.info.abstract).slice(0, 2).join("·");
+      hooks.push({
+        q: "‘" + words + "’" + josa(words, "을", "를") +
+           " 남이 알아볼 수 있는 행동 하나로 바꾸면 무엇인가요?",
+        why: "형용사는 반박할 수 없지만 행동은 확인할 수 있습니다. “최선을 다했다”는 누구나 쓸 수 있습니다."
+      });
+    }
+
+    if (b.long.length){
+      hooks.push({
+        q: "이 문장을 20초 안에 말로 설명해 보시겠어요?",
+        why: "한 문장이 " + b.long[0].len + "자입니다. 글로는 읽히지만 말로 하면 주어를 잃습니다."
+      });
+    }
+
+    if (repeat){
+      hooks.push({
+        q: "‘" + repeat.w + "’" + josa(repeat.w, "을", "를") + " " + repeat.n +
+           "번 쓰셨는데, 다른 말로는 어떻게 표현할 수 있나요?",
+        why: "같은 단어가 반복되면 문장이 단조로워지고 다른 역량이 묻힙니다."
+      });
+    }
+
+    /* 기본 질문으로 채우기 */
+    var seen = {};
+    var finalQ = [];
+    hooks.forEach(function(h){ if (!seen[h.q]){ seen[h.q] = 1; finalQ.push(h); } });
+    var skipCompanyQ = b.cliche.length > 0 || raw.indexOf("귀사") !== -1;
+    typeQuestions(state.type).forEach(function(pair){
+      if (skipCompanyQ && pair[0].indexOf("우리 회사가 아니면") === 0) return;
+      if (finalQ.length >= 8) return;
+      if (seen[pair[0]]) return;
+      seen[pair[0]] = 1;
+      finalQ.push({ q: pair[0], why: pair[1] });
+    });
+    [["이 경험에서 가장 어려웠던 순간은 언제였고, 어떻게 넘겼나요?",
+      "준비된 답은 대개 매끈합니다. 어려웠던 지점을 말할 수 있어야 실제 경험으로 들립니다."],
+     ["그때 내린 선택 중 지금 다시 보면 아쉬운 것은 무엇인가요?",
+      "자기 판단을 되짚는 답은 면접관이 가장 신뢰하는 신호입니다."],
+     ["그 결과는 지금도 유지되고 있나요? 아니면 달라졌나요?",
+      "결과가 지금 어떤 상태인지 물으면 대개 말이 막힙니다. 미리 확인해 두세요."]
+    ].forEach(function(pair){
+      if (finalQ.length >= 6) return;
+      if (seen[pair[0]]) return;
+      seen[pair[0]] = 1;
+      finalQ.push({ q: pair[0], why: pair[1] });
+    });
+    finalQ = finalQ.slice(0, 8);
+
+    /* 한 줄 진단 */
+    var verdicts = [];
+    var noParas = !paras.length;
+    if (!b.number.length && !noParas && resultless.length === paras.length){
+      verdicts.push("<b>성과를 말하는 숫자도, 결론도 없습니다.</b> 지금은 ‘열심히 했다’로만 읽힙니다.");
+    } else if (!noParas && resultless.length === paras.length){
+      verdicts.push("<b>과정은 충분한데 결론이 없습니다.</b> 마지막 문단에 결과를 한 줄 붙이세요.");
+    } else if (b.number.length){
+      verdicts.push("<b>숫자는 있는데 측정 방법이 빠졌습니다.</b> 그 숫자 하나가 가장 센 무기입니다.");
+    }
+    if (b.cliche.length >= 2) verdicts.push("어디에나 붙는 표현이 " + b.cliche.length + "개입니다.");
+    if (b.agent.length) verdicts.push("주체가 사라진 문장이 " + b.agent.length + "개입니다.");
+    if (!verdicts.length) verdicts.push("치명적인 문장은 없습니다. 남은 건 말해 보는 일입니다.");
+    var verdict = verdicts.slice(0, 2).join(" ");
+
+    render(scanned, finalQ, raw, verdict);
+  }
+
+  function render(scanned, questions, raw, verdict){
+    var noSp = raw.replace(/\s/g, "").length;
+    var totalLen = scanned.reduce(function(a, c){ return a + c.len; }, 0);
+    var avg = Math.round(totalLen / Math.max(1, scanned.length));
+    var flagged = scanned.filter(function(c){ return c.tags.length; });
+
+    $("stats").innerHTML =
+      stat(raw.length.toLocaleString() + "자", "공백 포함") +
+      stat(noSp.toLocaleString() + "자", "공백 제외") +
+      stat(scanned.length + "개", "문장") +
+      stat(avg + "자", "평균 문장 길이") +
+      stat(flagged.length + "개", "점검할 문장");
+
+    $("verdict").innerHTML = verdict;
+    $("qcount").textContent = "· " + state.type + " · " + questions.length + "개";
+    $("questions").innerHTML = questions.map(function(h){
+      return '<li><p class="q">' + esc(h.q) + '</p><p class="why">' + h.why + '</p></li>';
+    }).join("");
+
+    $("fcount").textContent = "· " + flagged.length + "개";
+    var shown = flagged.slice(0, 6);
+    $("flags").innerHTML = shown.map(function(c){
+      var tags = c.tags.map(function(t){
+        return '<span class="tag lv' + t.lv + '">' + esc(t.t) + "</span>";
+      }).join("");
+      return '<li class="flag"><div class="tags">' + tags + '</div>' +
+             '<p class="sent">“' + esc(c.text) + '”</p>' +
+             '<p class="fix"><b>고치는 법</b> — ' + fixHint(c) + '</p></li>';
+    }).join("") || '<li class="flag"><p class="sent" style="margin:0">걸리는 문장이 없습니다. 남은 건 말해 보는 일입니다.</p></li>';
+    $("moreFlags").textContent = flagged.length > shown.length ? "외 " + (flagged.length - shown.length) + "개 문장이 더 있습니다." : "";
+
+    $("emptyState").hidden = true;
+    $("results").hidden = false;
+    var card = $("resultCard");
+    var y = card.getBoundingClientRect().top + window.pageYOffset - 72;
+    window.scrollTo({ top: (y > 0 ? y : 0), behavior: "smooth" });
+  }
+
+  function fixHint(c){
+    var keys = c.tags.map(function(t){ return t.t; }).join(" ");
+    if (keys.indexOf("수치") !== -1) return "숫자 뒤에 <b>어떻게 쟀는지</b>를 한 줄 붙이세요. “로그 3만 건을 세어”처럼요.";
+    if (keys.indexOf("누구나") !== -1) return "그 문장을 지우고, <b>이 회사에서만 가능한 사실</b> 하나로 바꾸세요.";
+    if (keys.indexOf("주체") !== -1 || keys.indexOf("팀 성과") !== -1) return "“되었습니다”를 “제가 ○○해서 ○○했습니다”로 바꾸세요.";
+    if (keys.indexOf("추상어") !== -1) return "형용사 하나를 <b>행동 하나</b>로 바꾸세요.";
+    if (keys.indexOf("숨") !== -1) return "한 문장을 두 문장으로 끊으세요. 말할 때 숨 쉴 자리가 생깁니다.";
+    return "구체적인 사실 하나를 더하세요.";
+  }
+  function stat(v, k){ return '<span class="stat"><b>' + v + "</b> " + k + "</span>"; }
+  function esc(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+
+  /* ---------- 버튼 ---------- */
+  $("analyze").addEventListener("click", analyze);
+  document.addEventListener("keydown", function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter"){ e.preventDefault(); analyze(); }
+  });
+
+  $("sample").addEventListener("click", function(){
+    questionInput.value = "지원동기와 입사 후 포부를 작성해 주세요 (700자)";
+    essay.value =
+      "저는 맡은 일에 최선을 다하는 사람입니다. 대학 시절 팀 프로젝트에서 소통의 중요성을 뼈저리게 느꼈고, " +
+      "귀사의 비전에 깊이 공감하여 지원하게 되었습니다.\n\n" +
+      "당시 프로젝트는 일정이 촉박했지만 팀원들과 함께 밤을 새워 무사히 마무리되었습니다. " +
+      "저는 데이터 정리와 발표 자료 제작을 담당했습니다. 그 결과 발표 평가에서 상위 10% 안에 들었습니다.\n\n" +
+      "저의 열정과 성실함으로 귀사에 작은 힘이나마 보태고 싶습니다. 입사 후에는 누구보다 빠르게 적응하여 " +
+      "조직에 꼭 필요한 사람이 되겠습니다.";
+    updateCounter();
+    analyze();
+  });
+
+  $("clear").addEventListener("click", function(){
+    essay.value = ""; questionInput.value = "";
+    updateCounter();
+    $("results").hidden = true;
+    $("emptyState").hidden = false;
+    essay.focus();
+  });
+
+  $("copyQ").addEventListener("click", function(){
+    var items = [].map.call(document.querySelectorAll("#questions .q"), function(el, i){
+      return (i + 1) + ". " + el.textContent;
+    });
+    var text = "면접 예상 꼬리질문\n" + items.join("\n") + "\n\n— 꼬리질문";
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast("질문을 복사했어요"); },
+        function(){ fallbackCopy(text); });
+    } else { fallbackCopy(text); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("질문을 복사했어요"); }
+    catch(e){ toast("복사가 막혀 있어요. 직접 선택해 주세요"); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- 타이머 ---------- */
+  var total = 180, left = 180, timerId = null, running = false;
+  function paintClock(){
+    var m = Math.floor(left / 60), s = left % 60;
+    $("clock").textContent = m + ":" + (s < 10 ? "0" : "") + s;
+    $("clock").classList.toggle("done", left === 0);
+  }
+  $("timerBtn").addEventListener("click", function(){
+    if (running){
+      clearInterval(timerId); running = false; $("timerBtn").textContent = "계속";
+      return;
+    }
+    if (left === 0){ left = total; paintClock(); }
+    running = true; $("timerBtn").textContent = "멈춤";
+    timerId = setInterval(function(){
+      left--;
+      if (left <= 0){
+        left = 0; clearInterval(timerId); running = false; $("timerBtn").textContent = "다시";
+        paintClock(); toast("3분 지났어요. 끊고 정리해 보세요");
+        return;
+      }
+      paintClock();
+    }, 1000);
+  });
+  $("timerReset").addEventListener("click", function(){
+    clearInterval(timerId); running = false; left = total; $("timerBtn").textContent = "시작"; paintClock();
+  });
+  paintClock();
+
+  /* ---------- 부스 배지 ---------- */
+  if (BOOTH_URL){
+    $("boothSlot").innerHTML = '<a class="badgebadge" href="' + BOOTH_URL + '" target="_blank" rel="noopener">🏆 선봄 AI 박람회 출품작 · 투표하기</a>';
+  }
+
+  updateCounter();
+})();
+</script>
+</body>
+</html>
